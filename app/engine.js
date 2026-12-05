@@ -1,9 +1,9 @@
 /* مكمداس — محرك القواعد: الترحيل، الحجب، الاعتمادات، التكلفة، القيود */
 'use strict';
 let S;
-const KEY = 'makmadas_sim_v3';
+const KEY = 'makmadas_sim_v4';
 function load() {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 3) { S = s; return; } } } catch (e) {}
+  try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 4) { S = s; return; } } } catch (e) {}
   S = seedState();
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -219,8 +219,8 @@ function submit(doc, uid) {
   const pf = preflight(doc);
   const unresolved = pf.lines.some((ls, i) => ls.some(x => x.lvl === 'block' && !(x.exc && doc.lines[i].exc && doc.lines[i].exc.status === 'requested')));
   if (pf.head.some(x => x.lvl === 'block') || unresolved) return { ok: false, err: 'لم يُرحَّل شيء: عالج البنود المحجوبة أولًا', pf };
-  if (doc.lines && doc.lines.some(l => l.exc && l.exc.status === 'requested')) { doc.status = 'pending_exc'; audit('طلب استثناء صرف', doc.tmp); return { ok: true, msg: 'المستند بانتظار اعتماد مسؤول الجودة للاستثناء؛ لا يُرحَّل قبله' }; }
-  if (NEEDS_APPROVAL.includes(doc.type)) { doc.status = 'pending'; doc.approvals = []; doc.value = docValue(doc); audit('تقديم للاعتماد', DOC_TYPES[doc.type].name + ' ' + doc.tmp); return { ok: true, msg: 'قُدّم للاعتماد: ' + approvalStage(doc).label }; }
+  if (doc.lines && doc.lines.some(l => l.exc && l.exc.status === 'requested')) { doc.status = 'pending_exc'; doc.submittedAt = nowStamp(); audit('طلب استثناء صرف', doc.tmp); return { ok: true, msg: 'المستند بانتظار اعتماد مسؤول الجودة للاستثناء؛ لا يُرحَّل قبله' }; }
+  if (NEEDS_APPROVAL.includes(doc.type)) { doc.status = 'pending'; doc.approvals = []; doc.submittedAt = nowStamp(); doc.value = docValue(doc); audit('تقديم للاعتماد', DOC_TYPES[doc.type].name + ' ' + doc.tmp); return { ok: true, msg: 'قُدّم للاعتماد: ' + approvalStage(doc).label }; }
   return post(doc, uid);
 }
 function post(doc, uid) {
@@ -405,6 +405,7 @@ function tasks(me) {
   }
   if (r === 'supervisor') S.docs.filter(d => d.type === 'SHP' && d.status === 'posted' && !d.received && d.to !== 'MWH').forEach(d => T.push({ pri: 'warn', title: 'استلم الشحنة ' + d.number + ' في ' + locName(d.to), meta: d.lines.length + ' بنود · السائق ' + (d.driver || '—'), act: 'receive', doc: d.id }));
   if (r === 'technician') S.repairs.filter(x => x.status === 'مفتوح').forEach(x => T.push({ pri: 'warn', title: 'أمر إصلاح ' + x.id + ': ' + x.sn, meta: x.fault, act: 'repair', id: x.id }));
+  if (r === 'manager') (S.held || []).filter(h => !h.done).forEach(h => T.push({ pri: 'bad', title: 'عملية ميدانية محجوزة كتكرار محتمل: ' + DOC_TYPES[h.doc.type].name, meta: 'تطابق ' + h.dup + ' · من ' + user(h.by).name + ' · قرّر الترحيل أو الإلغاء', act: 'held' }));
   if (r === 'manager') S.counts.filter(c => c.status === 'مفتوح').forEach(c => T.push({ pri: 'info', title: 'جرد مفتوح: ' + locName(c.loc), meta: c.lines.filter(x => x.counted != null).length + ' من ' + c.lines.length + ' سطرًا معدودًا', act: 'count', id: c.id }));
   if (r === 'accountant') { S.docs.filter(d => d.type === 'REC' && d.status === 'posted' && d.lines.some(l => l.price === '' || l.price == null)).forEach(d => T.push({ pri: 'warn', title: 'سعّر الاستلام ' + d.number, meta: 'بانتظار التسعير', act: 'open', doc: d.id }));
     S.claims.filter(c => c.status === 'جديدة' || c.status.startsWith('تحتاج')).forEach(c => T.push({ pri: 'info', title: 'مطالبة استرداد ' + c.id + ' — ' + c.unit, meta: fmtN(c.amount, 2) + ' ' + c.cur + ' · ' + c.status, act: 'claims' }));

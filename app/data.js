@@ -60,8 +60,8 @@ const TOOL_STATES = {
 
 function seedState() {
   const S = {
-    v: 3,
-    company: { name: 'Qamar Desert Oilfield Services (Demo)', code: 'DEMO-OFS-2', currency: 'د.ل', curCode: 'LYD', approvalLimit: 50000, recountPct: 5, minValidityDays: 7, expiryWarnDays: 30, staleRateDays: 3 },
+    v: 4, held: [],
+    company: { name: 'Qamar Desert Oilfield Services (Demo)', code: 'DEMO-OFS-2', currency: 'د.ل', curCode: 'LYD', approvalLimit: 50000, approvalSlaHours: 48, recountPct: 5, minValidityDays: 7, expiryWarnDays: 30, staleRateDays: 3 },
     users: [
       { id: 'u1', name: 'سالم الورفلي', role: 'storekeeper', locs: ['MWH', 'WSH'] },
       { id: 'u2', name: 'خالد المبروك', role: 'supervisor', locs: ['QD7', 'RJ12'] },
@@ -216,8 +216,8 @@ function seedState() {
   S.docs.push(
     { id: 'd1', type: 'MRQ', number: num('MRQ', 14), status: 'posted', mrqState: 'مفتوح', date: D(-2), need: D(3), from: 'MWH', to: 'QD7', project: 'QD7-A14', createdBy: 'u2', createdAt: D(-2) + 'T15:06',
       lines: [{ item: 'CHM-BAR', qty: 12, done: 0 }, { item: 'GEN-RAG', qty: 4, done: 0 }, { item: 'HTK-MCH', qty: 1, done: 0 }, { item: 'CHM-HCL', qty: 1, done: 0 }] },
-    { id: 'd2', type: 'LOS', number: null, tmp: 'مسودة-0412', status: 'pending', date: D(-1), unit: 'MWD-3307', project: 'QD7-A14', kind: 'مفقود في البئر (LIH)', note: 'علقت الأداة أثناء سحب السلسلة على عمق 2,840 م، فشلت محاولات الصيد. مرفق تقرير الحفار.', createdBy: 'u2', createdAt: D(-1) + 'T09:12', approvals: [], value: 396000 },
-    { id: 'd3', type: 'WOF', number: null, tmp: 'مسودة-0415', status: 'pending', date: D(-1), from: 'MWH', reason: 'تلف بالرطوبة – توصية الجودة IR-2026-0466', createdBy: 'u1', createdAt: D(-1) + 'T11:40', approvals: [],
+    { id: 'd2', type: 'LOS', number: null, tmp: 'مسودة-0412', status: 'pending', date: D(-1), submittedAt: D(-1) + 'T09:12', unit: 'MWD-3307', project: 'QD7-A14', kind: 'مفقود في البئر (LIH)', note: 'علقت الأداة أثناء سحب السلسلة على عمق 2,840 م، فشلت محاولات الصيد. مرفق تقرير الحفار.', createdBy: 'u2', createdAt: D(-1) + 'T09:12', approvals: [], value: 396000 },
+    { id: 'd3', type: 'WOF', number: null, tmp: 'مسودة-0415', status: 'pending', date: D(-3), submittedAt: D(-3) + 'T11:40', from: 'MWH', reason: 'تلف بالرطوبة – توصية الجودة IR-2026-0466', createdBy: 'u1', createdAt: D(-1) + 'T11:40', approvals: [],
       lines: [{ item: 'CHM-CEM', qty: 6, zone: 'ST' }], value: 370.8 },
     { id: 'd4', type: 'REC', number: num('REC', 17), status: 'posted', date: D(-3), supplier: 'S3', cur: 'LYD', rate: 1, ref: 'PO-2026-0029', invoice: 'INV-7781', to: 'MWH', createdBy: 'u1', createdAt: D(-3) + 'T10:20',
       lines: [{ item: 'CHM-HCL', qty: 10, price: 1262, batch: 'HCL-2411', zone: 'QA', inspected: false }, { item: 'DJ650', qty: 1, sn: 'DJ650-0930', price: 121000, zone: 'QA', inspected: false }] },
