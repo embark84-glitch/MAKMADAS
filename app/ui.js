@@ -1,7 +1,9 @@
 /* مكمداس — الهيكل: الدخول، التنقل، لوحة الأوامر، مهامي، لوحة المتابعة */
 'use strict';
 const APP = { me: null, view: null, editing: null, navOpen: false, reloadDocRef(id) { if (APP.editing && APP.editing.id === id) APP.editing = S.docs.find(d => d.id === id) || APP.editing; } };
-const DEMO = { email: 'demo@makmadas.ly', pass: 'Demo@2026', name: 'المستخدم التجريبي' };
+const ACCOUNTS = [{ email: 'demo@makmadas.ly', pass: 'Demo@2026', name: 'المستخدم التجريبي' }, { email: 'abdulrahman@makmadas.ly', pass: 'Makmadas@Dev26', name: 'م. عبد الرحمن (مطوّر)', dev: true }];
+let DEMO = ACCOUNTS[0];
+try { const a = ACCOUNTS.find(x => x.email === sessionStorage.getItem('mk_acct')); if (a) DEMO = a; } catch (e) {}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -68,9 +70,10 @@ function renderLogin() {
   <p class="small muted">يمكنك تبديل الدور في أي وقت من الشريط العلوي، وإعادة البيانات التجريبية من «سيناريوهات التجربة».</p></form></section></div><div class="toasts"></div>`;
   let pick = 'u1';
   $$('.roles button').forEach(b => b.onclick = () => { $$('.roles button').forEach(x => x.classList.remove('on')); b.classList.add('on'); pick = b.dataset.u; });
-  $('#fill').onclick = () => { $('#em').value = DEMO.email; $('#pw').value = DEMO.pass; };
+  $('#fill').onclick = () => { $('#em').value = ACCOUNTS[0].email; $('#pw').value = ACCOUNTS[0].pass; };
   $('#lf').onsubmit = e => { e.preventDefault();
-    if ($('#em').value.trim().toLowerCase() !== DEMO.email || $('#pw').value !== DEMO.pass) { const el = $('#lerr'); el.classList.remove('hide'); el.textContent = 'البريد أو كلمة المرور غير صحيحة. استخدم بيانات الحساب التجريبي الظاهرة أعلاه.'; return; }
+    const acct = ACCOUNTS.find(a => a.email === $('#em').value.trim().toLowerCase() && a.pass === $('#pw').value); if (acct) { DEMO = acct; try { sessionStorage.setItem('mk_acct', acct.email); } catch (x) {} }
+    if (!acct) { const el = $('#lerr'); el.classList.remove('hide'); el.textContent = 'البريد أو كلمة المرور غير صحيحة. استخدم بيانات الحساب التجريبي الظاهرة أعلاه.'; return; }
     try { sessionStorage.setItem('mk_me', pick); } catch (x) {}
     APP.me = user(pick); location.hash = '#home'; boot(); };
 }
@@ -153,15 +156,15 @@ function settingsMenu() {
   const ex = $('#smenu'); if (ex) { ex.remove(); return; }
   const m = document.createElement('div'); m.className = 'menu'; m.id = 'smenu'; m.setAttribute('role', 'menu');
   m.innerHTML = `<div class="hd"><span class="av">${esc(initials(APP.me.name))}</span><div><b style="display:block">${esc(APP.me.name)}</b><span class="small muted">${esc(ROLES[APP.me.role].name)} · ${DEMO.name}</span></div></div>
-  <button data-m="role">${ic('users')}تبديل الدور</button><button data-m="theme">${ic('moon')}الوضع الداكن / الفاتح</button><button data-m="sync">${ic('sync')}مركز المزامنة</button><button data-m="net">${ic('wifi')}${S.offline ? 'إعادة الاتصال' : 'محاكاة انقطاع الاتصال'}</button><button data-m="keys">${ic('key')}اختصارات لوحة المفاتيح</button><a href="#guide">${ic('play')}سيناريوهات التجربة</a><hr style="margin:6px 0"><button data-m="out" style="color:var(--bad)">${ic('logout')}تسجيل الخروج</button>`;
+  <button data-m="role">${ic('users')}تبديل الدور</button><button data-m="theme">${ic('moon')}الوضع الداكن / الفاتح</button><button data-m="sync">${ic('sync')}مركز المزامنة</button><button data-m="net">${ic('wifi')}${S.offline ? 'إعادة الاتصال' : 'محاكاة انقطاع الاتصال'}</button><button data-m="keys">${ic('key')}اختصارات لوحة المفاتيح</button><a href="#guide">${ic('play')}سيناريوهات التجربة</a>${DEMO.dev ? `<hr style="margin:6px 0"><div class="small muted" style="padding:4px 10px">أدوات المطوّر</div><button data-m="export">${ic('download')}تصدير البيانات (JSON)</button><button data-m="reset">${ic('undo')}إعادة البيانات التجريبية</button>` : ''}<hr style="margin:6px 0"><button data-m="out" style="color:var(--bad)">${ic('logout')}تسجيل الخروج</button>`;
   document.body.appendChild(m);
   const close = () => m.remove();
   m.onclick = e => { const b = e.target.closest('[data-m],a'); if (!b) return; close(); const k = b.dataset.m;
-    if (k === 'role') rolePicker(); if (k === 'theme') toggleTheme(); if (k === 'sync') syncCenter(); if (k === 'net') toggleOffline(); if (k === 'keys') shortcuts(); if (k === 'out') logout(); };
+    if (k === 'role') rolePicker(); if (k === 'theme') toggleTheme(); if (k === 'sync') syncCenter(); if (k === 'net') toggleOffline(); if (k === 'keys') shortcuts(); if (k === 'out') logout(); if (k === 'export') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = 'makmadas-state.json'; a.click(); } if (k === 'reset') { resetDemo(); toast('أُعيدت البيانات التجريبية', 'ok'); route(); } };
   setTimeout(() => document.addEventListener('click', function h(e) { if (!e.target.closest('#smenu,#gear,#meb')) { close(); document.removeEventListener('click', h); } }), 0);
 }
 function toggleTheme() { const r = document.documentElement; const d = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); r.dataset.theme = d ? 'light' : 'dark'; try { localStorage.setItem('mk_theme', r.dataset.theme); } catch (e) {} }
-function logout() { if (S.queue.length) { toast('لديك ' + S.queue.length + ' عمليات محفوظة على الجهاز لم تُرسل. أعد الاتصال قبل الخروج حتى لا تضيع.', 'bad'); syncCenter(); return; } try { sessionStorage.removeItem('mk_me'); } catch (e) {} closeModal(); APP.me = null; location.hash = ''; renderLogin(); }
+function logout() { if (S.queue.length) { toast('لديك ' + S.queue.length + ' عمليات محفوظة على الجهاز لم تُرسل. أعد الاتصال قبل الخروج حتى لا تضيع.', 'bad'); syncCenter(); return; } try { sessionStorage.removeItem('mk_me'); sessionStorage.removeItem('mk_acct'); } catch (e) {} DEMO = ACCOUNTS[0]; closeModal(); APP.me = null; location.hash = ''; renderLogin(); }
 function rolePicker() {
   modal('تبديل الدور', `<p class="muted" style="margin-top:0">الحساب التجريبي يجرّب النظام بعين كل دور: القوائم واللوحة والأزرار تتغير حسب الدور. قاعدة «لا يعتمد المستخدم مستندًا أنشأه» تُطبَّق على الشخص الذي تمثّله.</p><div class="roles">${S.users.map(u => `<button data-u="${u.id}" class="${u.id === APP.me.id ? 'on' : ''}">${esc(ROLES[u.role].name)}<small>${esc(u.name)}</small></button>`).join('')}</div>`,
     `<button class="btn d" id="lo">${ic('logout')}تسجيل الخروج</button>`, o => { $$('.roles button', o).forEach(b => b.onclick = () => switchRole(b.dataset.u)); $('#lo', o).onclick = logout; });
